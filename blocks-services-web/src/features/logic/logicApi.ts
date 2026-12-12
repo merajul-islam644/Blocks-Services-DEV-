@@ -81,8 +81,9 @@ export async function listProxiesLive(): Promise<LiveProxy[]> {
   return result?.data ?? [];
 }
 
-export function listSchedulesLive(): Promise<LiveSchedule[]> {
-  return postList<LiveSchedule>("/logic/v4/Scheduler/GetSchedules", { searchKey: "", pageNumber: 0, pageSize: 50 });
+export async function listSchedulesLive(): Promise<LiveSchedule[]> {
+  const items = await postList<(LiveSchedule & { cronExpression?: string })>("/logic/v4/Scheduler/GetSchedules", { searchKey: "", pageNumber: 0, pageSize: 50 });
+  return items.map((item) => ({ ...item, cron: item.cron || item.cronExpression }));
 }
 
 // 403 means the signed-in user lacks Logic-management roles in this tenant —

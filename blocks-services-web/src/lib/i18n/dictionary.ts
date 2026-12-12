@@ -64,6 +64,7 @@ export const defaultDictionary: Record<string, string> = {
   "schedules.inactive": "Unpublished",
   "schedules.schedulerBadge": "Portal scheduler",
   "schedules.endpoint": "Endpoint",
+  "schedules.previewNext": "Preview next 3 runs",
   "schedules.managedTitle": "Managed via the Blocks CLI",
   "schedules.managedNote": "Workflow schedules are authored as workflow graphs (logic workflow import --publish); portal schedules are created in Blocks OS (or logic scheduler create). Both are read back through the CLI.",
   "functions.title": "Functions",
