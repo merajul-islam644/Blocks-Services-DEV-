@@ -16,23 +16,23 @@ export function CallbackPage() {
     (async () => {
       const result = await completeLogin(window.location.href);
       if (!result.ok) {
-        setError(result.message || t("auth.callbackError"));
+        setError(result.message || t("auth.callbackError", "Sign-in failed. Please try again."));
         return;
       }
       await refresh();
       window.location.replace(result.returnTo);
-    })().catch(() => setError(t("auth.callbackError")));
+    })().catch(() => setError(t("auth.callbackError", "Sign-in failed. Please try again.")));
   }, [refresh, t]);
 
   if (error) {
     return (
       <div className="auth-screen">
         <div className="auth-card">
-          <div className="alert alert--error" role="alert">
+          <div className="alert alert-error" role="alert">
             {error}
           </div>
-          <a className="btn btn--ghost btn--block" href="/login">
-            {t("auth.backToLogin")}
+          <a className="secondary-button auth-submit" href="/login">
+            {t("auth.backToLogin", "Back to sign-in")}
           </a>
         </div>
       </div>
@@ -42,8 +42,8 @@ export function CallbackPage() {
   return (
     <div className="auth-screen">
       <div className="auth-card">
-        <div className="spinner" aria-hidden="true" />
-        <p>{t("common.loading")}</p>
+        <span className="spinner" aria-hidden="true" />
+        <p className="muted">{t("common.loading", "Loading…")}</p>
       </div>
     </div>
   );

@@ -1,0 +1,9 @@
+{
+  "schemaName": "ProfilePicture",
+  "collectionName": "ProfilePicture",
+  "schemaType": 1,
+  "fields": [
+    { "name": "userId", "type": "String" },
+    { "name": "fileId", "type": "String" }
+  ]
+}

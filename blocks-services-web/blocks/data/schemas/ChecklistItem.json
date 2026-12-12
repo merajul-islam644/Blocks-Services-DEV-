@@ -1,0 +1,11 @@
+{
+  "schemaName": "ChecklistItem",
+  "collectionName": "ChecklistItem",
+  "schemaType": 1,
+  "fields": [
+    { "name": "title", "type": "String" },
+    { "name": "area", "type": "String" },
+    { "name": "done", "type": "Boolean" },
+    { "name": "position", "type": "Int" }
+  ]
+}

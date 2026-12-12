@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider } from "./app/providers/AuthProvider";
 import { LocalizationProvider } from "./lib/i18n/LocalizationProvider";
 import { AppRoutes } from "./app/router/routes";
-import "./styles.css";
+import "./app/styles.css";
 
 const queryClient = new QueryClient({
   defaultOptions: {

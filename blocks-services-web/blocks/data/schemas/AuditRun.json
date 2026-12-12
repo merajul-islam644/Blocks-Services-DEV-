@@ -1,0 +1,47 @@
+{
+  "schemaName": "AuditRun",
+  "fields": [
+    {
+      "name": "startedAt",
+      "type": "String"
+    },
+    {
+      "name": "mode",
+      "type": "String"
+    },
+    {
+      "name": "writeCallsIncluded",
+      "type": "Boolean"
+    },
+    {
+      "name": "cancelled",
+      "type": "Boolean"
+    },
+    {
+      "name": "durationMs",
+      "type": "Int"
+    },
+    {
+      "name": "total",
+      "type": "Int"
+    },
+    {
+      "name": "passed",
+      "type": "Int"
+    },
+    {
+      "name": "failed",
+      "type": "Int"
+    },
+    {
+      "name": "fenced",
+      "type": "Int"
+    },
+    {
+      "name": "results",
+      "type": "String"
+    }
+  ],
+  "collectionName": "AuditRun",
+  "schemaType": 1
+}

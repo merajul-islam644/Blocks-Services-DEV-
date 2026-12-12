@@ -10,17 +10,24 @@
     "cert": "node scripts/generate-cert.mjs"
   },
   "dependencies": {
+    "@radix-ui/react-dropdown-menu": "^2.1.24",
     "@seliseblocks/client": "^0.3.0",
     "@tanstack/react-query": "^5.108.7",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.28.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^7.18.7"
+    "react-router-dom": "^7.18.7",
+    "tailwind-merge": "^3.6.0"
   },
   "devDependencies": {
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.5",
     "@vitejs/plugin-react": "^6.3.1",
+    "autoprefixer": "^10.5.4",
+    "postcss": "^8.5.25",
     "selfsigned": "^5.5.0",
+    "tailwindcss": "^3.4.17",
     "typescript": "~5.9.3",
     "vite": "^8.4.2"
   }

@@ -1,0 +1,19 @@
+{
+  "schemaName": "ServiceNote",
+  "fields": [
+    {
+      "name": "service",
+      "type": "String"
+    },
+    {
+      "name": "severity",
+      "type": "String"
+    },
+    {
+      "name": "message",
+      "type": "String"
+    }
+  ],
+  "collectionName": "ServiceNote",
+  "schemaType": 1
+}

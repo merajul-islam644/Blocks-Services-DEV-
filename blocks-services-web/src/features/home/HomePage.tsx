@@ -1,5 +1,7 @@
+import { Database, LayoutDashboard, UserRound } from "lucide-react";
 import { useAuth } from "../../app/providers/AuthProvider";
 import { useLocalization } from "../../lib/i18n/LocalizationProvider";
+import { PageHeader } from "../../shared/ui/PageHeader";
 
 export function HomePage() {
   const { claims } = useAuth();
@@ -11,28 +13,29 @@ export function HomePage() {
     "";
 
   return (
-    <section className="page">
-      <h1>
-        {t("home.welcome")}
-        {name ? `, ${name}` : ""}
-      </h1>
-      <p className="muted">
-        {t("home.signedInAs")}: <code>{typeof claims?.email === "string" ? claims.email : "—"}</code>
-      </p>
-      <div className="card-grid">
-        <div className="card">
-          <h2>{t("data.title")}</h2>
-          <p className="muted">Schemas, records and files — served by the project's Data Gateway.</p>
+    <>
+      <PageHeader
+        title={t("home.welcome", "Welcome")}
+        subtitle={`${t("home.signedInAs", "Signed in as")} ${name}`}
+      />
+      <div className="metrics">
+        <div className="metric">
+          <span><LayoutDashboard size={13} /> {t("nav.home", "Home")}</span>
+          <strong>{t("home.metricStatus", "Connected")}</strong>
         </div>
-        <div className="card">
-          <h2>Logic</h2>
-          <p className="muted">Workflows, functions and proxies live on Blocks Logic.</p>
+        <div className="metric">
+          <span><Database size={13} /> {t("nav.assets", "Data")}</span>
+          <strong>0</strong>
         </div>
-        <div className="card">
-          <h2>{t("profile.title")}</h2>
-          <p className="muted">Your session claims come straight from IAM's userInfo endpoint.</p>
+        <div className="metric">
+          <span><UserRound size={13} /> {t("nav.profile", "Profile")}</span>
+          <strong className="metric-mono">{typeof claims?.email === "string" ? claims.email : "—"}</strong>
         </div>
       </div>
-    </section>
+      <div className="panel">
+        <div className="panel-title">{t("app.tagline", "Built on SELISE Blocks")}</div>
+        <p className="muted">{t("home.blurb", "This app talks to Blocks exclusively through the shared @seliseblocks/client instance — hosted login, data gateway, and localization.")}</p>
+      </div>
+    </>
   );
 }

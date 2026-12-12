@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../providers/AuthProvider";
-import { LoadingScreen } from "../../components/LoadingScreen";
+import { LoadingScreen } from "../../shared/ui/LoadingScreen";
 
 /**
  * Wraps every protected route. While unresolved it shows LoadingScreen; once
