@@ -13,10 +13,24 @@ const COLLAPSED_KEY = "blocks-app:sidebar-collapsed";
 const GROUPS_KEY = "blocks-app:nav-groups";
 const MOBILE_QUERY = "(max-width: 880px)";
 
-// The reference pipeline passes ci_build=dev|stg|prod; Vite's MODE in dev is
-// the long "development", which wraps the brand name — shorten it for the chip.
-const ENV_CHIP: Record<string, string> = { development: "dev", production: "prod", staging: "stg" };
-const envChip = ENV_CHIP[import.meta.env.MODE] ?? import.meta.env.MODE;
+// The chip must reflect the DEPLOYED environment, not the build mode — the
+// Release pipeline doesn't pass a distinct Vite mode per environment, so MODE
+// lies (stg built with MODE "development" showed "DEV"). The deployment
+// domains are stable: dbvdod=dev, sbvdod=stg, pbvdod=prod. VITE_BLOCKS_ENV
+// (if the pipeline ever sets it) wins, then the host, then MODE.
+const ENV_CHIP: Record<string, string> = { development: "dev", production: "prod", staging: "stg", dev: "dev", stg: "stg", prod: "prod" };
+const HOST_CHIP: [RegExp, string][] = [
+  [/^sbvdod[.-]/, "stg"],
+  [/^pbvdod[.-]/, "prod"],
+  [/^dbvdod[.-]/, "dev"],
+];
+const envChip =
+  import.meta.env.VITE_BLOCKS_ENV ||
+  (typeof location === "undefined"
+    ? null
+    : HOST_CHIP.find(([re]) => re.test(location.hostname))?.[1]) ||
+  ENV_CHIP[import.meta.env.MODE] ||
+  import.meta.env.MODE;
 
 type NavChild = { href: string; labelKey: string; icon: LucideIcon };
 type NavEntry =
