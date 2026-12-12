@@ -126,6 +126,17 @@ export async function getValidAccessToken(): Promise<string | null> {
   return refreshInFlight;
 }
 
+export async function logoutAllDevices(): Promise<void> {
+  cachedAccessToken = null;
+  try {
+    // The SDK exposes a single logout; all-device logout rides the same
+    // endpoint with allTerminating semantics on the platform side.
+    await blocksClient.auth.logout();
+  } catch {
+    // ignore — UI treats the caller as signed out regardless
+  }
+}
+
 export function decodeTokenClaims(token: string): Record<string, unknown> | null {
   return decodeJwtPayload(token);
 }

@@ -1,18 +1,29 @@
 import { Navigate, Route, Routes } from "react-router-dom";
-import {
-  ArrowLeftRight, Bell, Braces, Building2, CalendarDays, EyeOff, Fingerprint, HardDrive,
-  History, KeyRound, LayoutDashboard, Lock, Mail, Radar, Rocket, ShieldCheck,
-  Table2, Users, Workflow, Copy
-} from "lucide-react";
+import { Bell, EyeOff, Fingerprint, History, Mail, Radar, Rocket, ShieldCheck, Copy } from "lucide-react";
 import { AppShell } from "../layout/AppShell";
 import { RequireAuth, RedirectIfAuthenticated } from "./guards";
 import { LoginPage } from "../../features/auth/LoginPage";
 import { CallbackPage } from "../../features/auth/CallbackPage";
 import { HomePage } from "../../features/home/HomePage";
-import { AssetsPage } from "../../features/assets/AssetsPage";
 import { ProfilePage } from "../../features/profile/ProfilePage";
 import { ErrorPage } from "../../features/error/ErrorPage";
 import { ComingSoonPage } from "../../features/placeholder/ComingSoonPage";
+import { IamOverviewPage } from "../../features/iam/IamOverviewPage";
+import { UsersPage } from "../../features/iam/UsersPage";
+import { RolesPage } from "../../features/iam/RolesPage";
+import { PermissionsPage } from "../../features/iam/PermissionsPage";
+import { DataOverviewPage } from "../../features/data/DataOverviewPage";
+import { DataModelPage } from "../../features/data/DataModelPage";
+import { RecordsPage } from "../../features/records/RecordsPage";
+import { StoragePage } from "../../features/storage/StoragePage";
+import { StorageProviderPage } from "../../features/storage/StorageProviderPage";
+import { OrganizationsPage } from "../../features/organizations/OrganizationsPage";
+import { MfaPolicyPage } from "../../features/mfa/MfaPolicyPage";
+import { LogicOverviewPage } from "../../features/logic/LogicOverviewPage";
+import { SchedulesPage } from "../../features/schedules/SchedulesPage";
+import { WorkflowPage } from "../../features/workflow/WorkflowPage";
+import { FunctionsPage } from "../../features/functions/FunctionsPage";
+import { ProxyPage } from "../../features/proxy/ProxyPage";
 
 /**
  * /login and /login/callback stay OUTSIDE RequireAuth/RedirectIfAuthenticated
@@ -44,12 +55,12 @@ export function AppRoutes() {
         <Route path="/" element={<HomePage />} />
         <Route path="/profile" element={<ProfilePage />} />
 
-        {/* Logic group */}
-        <Route path="/logic" element={<ComingSoonPage icon={LayoutDashboard} labelKey="nav.groupOverview" featureKey="Logic" />} />
-        <Route path="/schedules" element={<ComingSoonPage icon={CalendarDays} labelKey="nav.schedules" />} />
-        <Route path="/workflow" element={<ComingSoonPage icon={Workflow} labelKey="nav.workflow" />} />
-        <Route path="/functions" element={<ComingSoonPage icon={Braces} labelKey="nav.functions" />} />
-        <Route path="/proxy" element={<ComingSoonPage icon={ArrowLeftRight} labelKey="nav.proxy" />} />
+        {/* Logic group — ported features */}
+        <Route path="/logic" element={<LogicOverviewPage />} />
+        <Route path="/schedules" element={<SchedulesPage />} />
+        <Route path="/workflow" element={<WorkflowPage />} />
+        <Route path="/functions" element={<FunctionsPage />} />
+        <Route path="/proxy" element={<ProxyPage />} />
 
         {/* OS group */}
         <Route path="/secrets" element={<ComingSoonPage icon={EyeOff} labelKey="nav.secrets" />} />
@@ -60,20 +71,20 @@ export function AppRoutes() {
         <Route path="/mail" element={<ComingSoonPage icon={Mail} labelKey="nav.mail" />} />
 
         {/* IAM group */}
-        <Route path="/iam" element={<ComingSoonPage icon={LayoutDashboard} labelKey="nav.groupOverview" featureKey="IAM" />} />
-        <Route path="/users" element={<ComingSoonPage icon={Users} labelKey="nav.users" />} />
-        <Route path="/roles" element={<ComingSoonPage icon={KeyRound} labelKey="nav.roles" />} />
-        <Route path="/permissions" element={<ComingSoonPage icon={Lock} labelKey="nav.permissions" />} />
-        <Route path="/organizations" element={<ComingSoonPage icon={Building2} labelKey="nav.organizations" />} />
-        <Route path="/mfa" element={<ComingSoonPage icon={ShieldCheck} labelKey="nav.mfa" />} />
+        <Route path="/iam" element={<IamOverviewPage />} />
+        <Route path="/users" element={<UsersPage />} />
+        <Route path="/roles" element={<RolesPage />} />
+        <Route path="/permissions" element={<PermissionsPage />} />
+        <Route path="/organizations" element={<OrganizationsPage />} />
+        <Route path="/mfa" element={<MfaPolicyPage />} />
 
         {/* Data group — /schemas has the live schema list; the rest are pending */}
-        <Route path="/data" element={<ComingSoonPage icon={LayoutDashboard} labelKey="nav.groupOverview" featureKey="Data" />} />
-        <Route path="/records" element={<ComingSoonPage icon={Table2} labelKey="nav.records" />} />
-        <Route path="/storage" element={<ComingSoonPage icon={HardDrive} labelKey="nav.storage" />} />
-        <Route path="/schemas" element={<AssetsPage />} />
-        <Route path="/provider" element={<ComingSoonPage icon={HardDrive} labelKey="nav.provider" />} />
-        <Route path="/assets" element={<Navigate to="/schemas" replace />} />
+        <Route path="/data" element={<DataOverviewPage />} />
+        <Route path="/records" element={<RecordsPage />} />
+        <Route path="/storage" element={<StoragePage />} />
+        <Route path="/schemas" element={<DataModelPage />} />
+        <Route path="/provider" element={<StorageProviderPage />} />
+        <Route path="/assets" element={<Navigate to="/records" replace />} />
 
         {/* Audit consoles */}
         <Route path="/api-audit" element={<ComingSoonPage icon={Radar} labelKey="nav.apiAudit" />} />

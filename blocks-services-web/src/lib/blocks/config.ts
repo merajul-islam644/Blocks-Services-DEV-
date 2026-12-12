@@ -13,6 +13,7 @@ export interface BlocksConfig {
   xBlocksKey: string;
   devHost: string;
   devPort: number;
+  calcFunctionId?: string;
 }
 
 function requireEnv(name: string, value: string | undefined): string {
@@ -31,6 +32,7 @@ export const blocksConfig: BlocksConfig = {
   xBlocksKey: requireEnv("VITE_BLOCKS_X_BLOCKS_KEY", import.meta.env.VITE_BLOCKS_X_BLOCKS_KEY),
   devHost: import.meta.env.VITE_BLOCKS_DEV_HOST || "localhost",
   devPort: Number(import.meta.env.VITE_BLOCKS_DEV_PORT || 5173),
+  calcFunctionId: import.meta.env.VITE_BLOCKS_CALC_FUNCTION_ID || undefined,
 };
 
 export function isLoginConfigured(): boolean {
