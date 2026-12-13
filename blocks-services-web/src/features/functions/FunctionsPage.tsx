@@ -95,7 +95,16 @@ export function FunctionsPage() {
       {functionsQuery.isPending ? (
         <div className="panel"><Skeleton className="skeleton-line-lg" /></div>
       ) : functionsQuery.isError ? (
-        <Alert tone="info">{describeLogicError(functionsQuery.error, t)}</Alert>
+        functionsQuery.error instanceof BlocksApiError && functionsQuery.error.status === 403 ? (
+          <Alert tone="info">
+            {t(
+              "functions.listGated",
+              "The deployed-functions list is admin-gated on the platform — every function below still runs live against its deployed build."
+            )}
+          </Alert>
+        ) : (
+          <Alert tone="info">{describeLogicError(functionsQuery.error, t)}</Alert>
+        )
       ) : null}
 
       <div className="panel">

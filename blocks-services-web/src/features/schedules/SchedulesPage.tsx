@@ -50,7 +50,11 @@ export function SchedulesPage() {
       ) : schedules.length === 0 ? (
         <EmptyState icon={<CalendarDays size={28} />} title={t("schedules.emptyTitle")} description={t("schedules.emptyDesc")} />
       ) : (
-        schedules.map((entry) => <ScheduleCard key={entry.itemId} entry={entry} />)
+        <div className="fn-rows-list" style={{ marginBottom: 18 }}>
+          {schedules.map((entry) => (
+            <ScheduleCard key={entry.itemId} entry={entry} />
+          ))}
+        </div>
       )}
 
       <div className="panel">
