@@ -20,7 +20,7 @@ export const functionCatalog: FunctionCatalogEntry[] = [
     id: "uuid-generator",
     description: "Generates UUID v4 identifiers on demand (1–100 per call).",
     sample: { count: 3 },
-    fields: [["count", "Count"]]
+    fields: [["count", "Count"], ["uuids", "UUIDs"]]
   },
   {
     id: "sha256-hash",
