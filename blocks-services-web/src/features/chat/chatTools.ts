@@ -32,7 +32,7 @@ export type ToolCallRequest = { id: string; name: string; arguments: string };
 // result. delete_record removes tenant data; audit_run_write_endpoint
 // fires a mutating probe against the tenant — same fence philosophy as
 // the audit pages' own per-row dialog.
-const DESTRUCTIVE_TOOLS = new Set(["delete_record", "audit_run_write_endpoint"]);
+const DESTRUCTIVE_TOOLS = new Set(["delete_record", "audit_run_write_endpoint", "catalog_run_write_endpoint"]);
 
 export function isDestructiveTool(name: string): boolean {
   return DESTRUCTIVE_TOOLS.has(name);
@@ -224,7 +224,7 @@ const TOOL_SPECS: ToolSpec[] = [
     type: "function",
     function: {
       name: "navigate_app",
-      description: "Open one page of this console for the user. Exact routes: / (overview), /logic, /schedules, /workflow, /functions, /proxy, /mail, /secrets, /captcha, /channels, /oidc, /releases, /iam, /users, /roles, /permissions, /organizations, /mfa, /data, /records, /storage, /schemas, /provider, /api-audit (API probe matrix), /audit-history (saved audit run history), /duplicate-api-audit (same audit console without the built-in catalog — user-added endpoints only), /profile. Pick the exact route the user names — e.g. 'Audit History' means /audit-history, NOT /api-audit.",
+      description: "Open one page of this console so the USER can see it in the UI. Exact routes: / (overview), /logic, /schedules, /workflow, /functions, /proxy, /mail, /secrets, /captcha, /channels, /oidc, /releases, /iam, /users, /roles, /permissions, /organizations, /mfa, /data, /records, /storage, /schemas, /provider, /api-audit (API probe matrix), /audit-history (saved audit run history), /duplicate-api-audit (same audit console without the built-in catalog — user-added endpoints only), /profile. Pick the exact route the user names — e.g. 'Audit History' means /audit-history, NOT /api-audit. IMPORTANT: this only SHOWS a page — it never runs or tests anything. When the user asks to run, test, verify or analyse API endpoints and their responses, use catalog_run_endpoint / catalog_run_all_safe / audit_run_endpoint instead — those fire the real HTTP probes from the chat.",
       parameters: {
         type: "object",
         properties: { path: { type: "string", description: "App route path starting with /" } },
@@ -250,7 +250,11 @@ function previewArgs(argsJson: string): string {
 // Runs one tool call and returns the result text for the model. Never
 // throws -- failures come back as ERROR text so the agent loop can tell
 // the model what went wrong.
-export async function executeChatTool(name: string, argsJson: string): Promise<string> {
+export async function executeChatTool(
+  name: string,
+  argsJson: string,
+  onProgress?: (text: string) => void
+): Promise<string> {
   try {
     const args = argsJson ? (JSON.parse(argsJson) as Record<string, unknown>) : {};
     switch (name) {
@@ -329,7 +333,7 @@ export async function executeChatTool(name: string, argsJson: string): Promise<s
         // (Duplicate API Audit CRUD) live in their own modules; dispatch
         // anything they own by name prefix.
         if (name.startsWith("web_")) return executeWebTool(name, argsJson);
-        if (name.startsWith("audit_")) return executeAuditTool(name, argsJson);
+        if (name.startsWith("audit_") || name.startsWith("catalog_")) return executeAuditTool(name, argsJson, onProgress);
         return `ERROR: unknown tool "${name}"`;
       }
     }

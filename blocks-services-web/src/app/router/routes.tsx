@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { useEffect } from "react";
+import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import { AppShell } from "../layout/AppShell";
 import { RequireAuth, RedirectIfAuthenticated } from "./guards";
 import { LoginPage } from "../../features/auth/LoginPage";
@@ -40,9 +41,28 @@ import { AuditHistoryPage } from "../../features/audit-history/AuditHistoryPage"
  * Sidebar routes without a ported feature render ComingSoonPage — the nav,
  * breadcrumb, and design are live; the feature is pending.
  */
+
+// The chat assistant's navigate_app tool asks the console to open a page
+// by dispatching this window event — the tool has no router access of
+// its own (ported from the reference app's router).
+function ChatNavigateListener() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    const onAppNavigate = (event: Event) => {
+      const detail = (event as CustomEvent<string>).detail;
+      if (typeof detail === "string" && detail.startsWith("/")) navigate(detail);
+    };
+    window.addEventListener("blocks:navigate", onAppNavigate);
+    return () => window.removeEventListener("blocks:navigate", onAppNavigate);
+  }, [navigate]);
+  return null;
+}
+
 export function AppRoutes() {
   return (
-    <Routes>
+    <>
+      <ChatNavigateListener />
+      <Routes>
       <Route
         path="/login"
         element={
@@ -100,6 +120,7 @@ export function AppRoutes() {
 
         <Route path="*" element={<ErrorPage />} />
       </Route>
-    </Routes>
+      </Routes>
+    </>
   );
 }

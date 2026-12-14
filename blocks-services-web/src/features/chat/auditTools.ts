@@ -33,6 +33,7 @@ import {
   saveDuplicateServices
 } from "../api-audit/customEndpoints";
 import type { AuditEntry } from "../api-audit/auditCatalog";
+import { auditCatalog } from "../api-audit/auditCatalog";
 import type { ToolSpec } from "./chatTools";
 
 const CALL_TIMEOUT_MS = 15000;
@@ -51,6 +52,14 @@ function sleep(ms: number): Promise<void> {
 
 function loadSet(): AuditEntry[] {
   return loadCustomEndpoints(DUPLICATE_STORAGE_KEY);
+}
+
+// The MAIN API Audit page's runnable set: the built-in platform catalog
+// plus that page's own user-added endpoints. Distinct from the Duplicate
+// page's working set (loadSet above) — the audit_* tools drive the
+// duplicate, the catalog_* family drives this one.
+function mainEntries(): AuditEntry[] {
+  return [...auditCatalog, ...loadCustomEndpoints()];
 }
 
 function saveSet(entries: AuditEntry[]): void {
@@ -143,6 +152,42 @@ function dispatchProbeResult(entry: AuditEntry, outcome: ProbeOutcome): void {
 function line(entry: AuditEntry, outcome: ProbeOutcome): string {
   const status = outcome.error ? `${outcome.httpStatus ?? "no-response"} (${outcome.error})` : String(outcome.httpStatus ?? "no-response");
   return `${entry.method} → ${status} · ${outcome.durationMs} ms`;
+}
+
+// Aggregated analysis for a batch run: pass rate, status-class histogram,
+// slowest endpoints and the failure list — the model reads this table and
+// interprets the results for the user.
+function analyzeBatch(batch: Array<{ entry: AuditEntry; outcome: ProbeOutcome }>): string {
+  const histogram: Record<string, number> = {};
+  const failures: string[] = [];
+  const timed: Array<{ label: string; ms: number }> = [];
+  let passed = 0;
+  for (const { entry, outcome } of batch) {
+    const status = outcome.httpStatus;
+    if (status === undefined) {
+      histogram["no-response"] = (histogram["no-response"] ?? 0) + 1;
+    } else {
+      const cls = `${Math.floor(status / 100)}xx`;
+      histogram[cls] = (histogram[cls] ?? 0) + 1;
+      if (status >= 200 && status < 300) passed += 1;
+    }
+    if (outcome.error || (status !== undefined && status >= 300)) failures.push(line(entry, outcome));
+    timed.push({ label: entry.method, ms: outcome.durationMs });
+  }
+  const slowest = [...timed]
+    .sort((a, b) => b.ms - a.ms)
+    .slice(0, 3)
+    .map((t) => `${t.label} (${t.ms} ms)`)
+    .join(", ");
+  const mix = Object.entries(histogram)
+    .map(([cls, count]) => `${cls}=${count}`)
+    .join(", ");
+  const parts = [
+    `Analysis: ${passed}/${batch.length} passed (2xx). Status mix: ${mix || "none"}.`,
+    `Slowest: ${slowest || "—"}.`,
+    failures.length ? `Failures (${failures.length}):\n${failures.map((f) => `- ${f}`).join("\n")}` : "Failures: none."
+  ];
+  return parts.join("\n");
 }
 
 export const AUDIT_TOOL_SPECS: ToolSpec[] = [
@@ -309,13 +354,69 @@ export const AUDIT_TOOL_SPECS: ToolSpec[] = [
         required: ["verb", "path"]
       }
     }
+  },
+  {
+    type: "function",
+    function: {
+      name: "catalog_list",
+      description:
+        "List every runnable endpoint of the MAIN API Audit page (/api-audit): the built-in platform catalog plus that page's own user-added endpoints, each with an index usable by the catalog_run_* tools. (This page HAS the built-in catalog — the Duplicate page's user-added set is covered by the audit_* tools.) Call this first to learn the indices.",
+      parameters: { type: "object", properties: {}, required: [] }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "catalog_run_endpoint",
+      description:
+        "Fire the REAL HTTP request for one read-only endpoint of the main API Audit page and return its actual response — verdict, HTTP status, duration and body preview. This is a genuine network call made from the chat, NOT a navigation: never call navigate_app for endpoint testing or analysis. Identify it by index (from catalog_list) or verb+path. Mutating probes are refused here — use catalog_run_write_endpoint (it asks the user first).",
+      parameters: {
+        type: "object",
+        properties: {
+          index: { type: "number", description: "Endpoint index from catalog_list" },
+          verb: { type: "string", description: "HTTP verb when identifying by verb+path" },
+          path: { type: "string", description: "Gateway path when identifying by verb+path" }
+        },
+        required: []
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "catalog_run_write_endpoint",
+      description:
+        "Run one MUTATING endpoint (POST/PUT/PATCH/DELETE) of the main API Audit page. Destructive: the user confirms in a dialog before it fires.",
+      parameters: {
+        type: "object",
+        properties: {
+          index: { type: "number", description: "Endpoint index from catalog_list" },
+          verb: { type: "string", description: "HTTP verb when identifying by verb+path" },
+          path: { type: "string", description: "Gateway path when identifying by verb+path" }
+        },
+        required: []
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "catalog_run_all_safe",
+      description:
+        "Fire REAL HTTP requests for every read-only endpoint of the main API Audit page sequentially (each capped at 15s, at most 50) and return an aggregated analysis of the actual network responses — pass rate, status-class histogram, slowest endpoints, failure list — plus one status line per endpoint. A genuine batch probe from the chat, NOT a navigation: never call navigate_app for endpoint testing or analysis. Mutating probes stay fenced out. Can take a while.",
+      parameters: { type: "object", properties: {}, required: [] }
+    }
   }
 ];
 
 // Runs one audit tool and returns the result text for the model. Never
 // throws — failures come back as ERROR text so the agent loop can tell
 // the model what went wrong (same contract as executeChatTool).
-export async function executeAuditTool(name: string, argsJson: string): Promise<string> {
+export async function executeAuditTool(
+  name: string,
+  argsJson: string,
+  onProgress?: (text: string) => void
+): Promise<string> {
   let args: Record<string, unknown> = {};
   try {
     args = argsJson ? (JSON.parse(argsJson) as Record<string, unknown>) : {};
@@ -479,6 +580,68 @@ export async function executeAuditTool(name: string, argsJson: string): Promise<
           // Clipboard blocked (permission / focus) — the text is in the chat.
         }
         return `curl ${clipboardNote}:\n${curl}`;
+      }
+
+      case "catalog_list": {
+        const entries = mainEntries();
+        const listed = entries.map((entry, index) => ({ index, ...describeEntry(entry) }));
+        return `Main API Audit page has ${entries.length} runnable endpoints (built-in catalog + its user-added set):\n${cap(
+          JSON.stringify(listed, null, 1),
+          8000
+        )}`;
+      }
+
+      case "catalog_run_endpoint":
+      case "catalog_run_write_endpoint": {
+        const entries = mainEntries();
+        const index = typeof args.index === "number" ? args.index : Number.isFinite(Number(args.index)) ? Number(args.index) : -1;
+        let entry: AuditEntry | undefined;
+        if (index >= 0 && index < entries.length) {
+          entry = entries[index];
+        } else {
+          const verb = String(args.verb ?? "").toUpperCase();
+          const path = String(args.path ?? "").trim();
+          if (!verb || !path) return "ERROR: identify the endpoint by index (from catalog_list) or by verb + path.";
+          if (name === "catalog_run_endpoint" && verb !== "GET") {
+            return `ERROR: ${verb} is a mutating probe — use catalog_run_write_endpoint (the user will be asked to confirm).`;
+          }
+          entry = findEntry(entries, verb, path);
+        }
+        if (!entry) return "ERROR: no such endpoint on the main API Audit page — call catalog_list for the current list.";
+        if (name === "catalog_run_endpoint" && isMutatingVerb(entry.method.split(" ")[0] ?? "")) {
+          return `ERROR: ${entry.method} is mutating — use catalog_run_write_endpoint (the user will be asked to confirm).`;
+        }
+        const outcome = await runEntry(entry);
+        const ok = !outcome.error && outcome.httpStatus !== undefined && outcome.httpStatus < 300;
+        const verdict = ok ? "PASS" : "FAIL";
+        const preview = outcome.preview ? `\nPreview: ${outcome.preview}` : "";
+        return `[${verdict}] ${line(entry, outcome)}${outcome.error ? "" : preview}`;
+      }
+
+      case "catalog_run_all_safe": {
+        const all = mainEntries();
+        const entries = all
+          .filter((entry) => !isMutatingVerb(entry.method.split(" ")[0] ?? "") && entry.paused !== true)
+          .slice(0, RUN_ALL_MAX);
+        if (entries.length === 0) return "No non-mutating (and unpaused) endpoints on the main API Audit page.";
+        const skipped = all.length - entries.length;
+        const batch: Array<{ entry: AuditEntry; outcome: ProbeOutcome }> = [];
+        for (let position = 0; position < entries.length; position++) {
+          const entry = entries[position];
+          const outcome = await runEntry(entry);
+          batch.push({ entry, outcome });
+          // Live progress: the chat panel shows which probe is firing right
+          // now, one updating line per endpoint — a 50-endpoint batch takes
+          // minutes and must not sit silent.
+          onProgress?.(`[${position + 1}/${entries.length}] ${line(entry, outcome)}`);
+        }
+        const lines = batch.map(({ entry, outcome }) => line(entry, outcome));
+        return cap(
+          `Ran ${entries.length} read-only endpoints sequentially.${skipped > 0 ? ` (${skipped} skipped: mutating or paused.)` : ""}\n${analyzeBatch(
+            batch
+          )}\n${lines.join("\n")}`,
+          8000
+        );
       }
 
       default:

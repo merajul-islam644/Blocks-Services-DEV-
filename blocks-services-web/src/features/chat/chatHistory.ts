@@ -152,7 +152,9 @@ export async function persistChatSession(session: ChatSession): Promise<string> 
   const key = await ensureChatKey();
   const payload = {
     title: await encryptField(key, session.title),
-    messagesJson: await encryptField(key, JSON.stringify(session.messages)),
+    // Progress rows are live-only trace — they never persist into the saved
+    // transcript.
+    messagesJson: await encryptField(key, JSON.stringify(session.messages.filter((message) => message.role !== "progress"))),
     // Stored as a string: the Float field crashed the gateway's insert with
     // "Unexpected Execution Error" (verified by a controlled three-variant
     // insert test on 2026-12-11). The client sorts with Number() anyway.

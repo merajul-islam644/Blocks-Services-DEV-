@@ -176,7 +176,7 @@ function Bubble({ message }: { message: ChatMessage }) {
   const { t } = useT();
   const [copied, setCopied] = useState(false);
 
-  if (message.role === "tool") {
+  if (message.role === "tool" || message.role === "progress") {
     return (
       <div className="chat-bubble tool">{message.content}</div>
     );

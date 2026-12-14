@@ -69,6 +69,18 @@ export function useChat() {
               { id: nextSegment, role: "assistant", content: "", time: Date.now() }
             ]);
           },
+          // Long-running batch tools (catalog_run_all_safe) stream one
+          // updating progress row — which endpoint is firing right now —
+          // instead of sitting silent for minutes.
+          onProgress: (text) => {
+            setMessages((previous) => {
+              const last = previous[previous.length - 1];
+              if (last && last.role === "progress") {
+                return [...previous.slice(0, -1), { ...last, content: text, time: Date.now() }];
+              }
+              return [...previous, { id: newChatMessageId(), role: "progress", content: text, time: Date.now() }];
+            });
+          },
           requestConfirmation: async (toolName, argsJson) => (requestConfirm ? await requestConfirm(toolName, argsJson) : false)
         },
         controller.signal
