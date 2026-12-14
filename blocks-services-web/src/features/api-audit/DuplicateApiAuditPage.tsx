@@ -12,7 +12,7 @@ import { PageHeader } from "../../shared/ui/PageHeader";
 import { Switch } from "../../shared/ui/Switch";
 import type { AuditEntry } from "./auditCatalog";
 import { buildCallCurl } from "./curlBuilder";
-import { buildCustomEndpoint, CUSTOM_ENDPOINT_VERBS, DUPLICATE_PROBE_EVENT, DUPLICATE_SERVICES_EVENT, DUPLICATE_STORAGE_KEY, DUPLICATE_STORE_EVENT, loadCustomEndpoints, loadDuplicateServices, saveCustomEndpoints, saveDuplicateServices } from "./customEndpoints";
+import { buildCustomEndpoint, CUSTOM_ENDPOINT_VERBS, DUPLICATE_SERVICES_EVENT, DUPLICATE_STORAGE_KEY, loadCustomEndpoints, loadDuplicateServices, saveCustomEndpoints, saveDuplicateServices } from "./customEndpoints";
 
 // Duplicate API Audit — an exact copy of the API Audit console with ONE
 // difference: the built-in 704-endpoint catalog is left out. The working set
@@ -175,39 +175,17 @@ export function DuplicateApiAuditPage() {
   // Endpoint update (row ⋮ menu): the Add form in edit mode, prefilled.
   const [editRow, setEditRow] = useState<{ row: AuditRow; index: number } | null>(null);
   // Service-group registry: user-added names for the endpoint form's
-  // Service dropdown. The registry modal manages the list; the event keeps
-  // the page and the chat's audit_* tools in sync.
+  // Service dropdown. The registry modal manages the list; the services
+  // event keeps this state fresh after each save.
   const [serviceRegistry, setServiceRegistry] = useState<string[]>(() => loadDuplicateServices());
   const [servicesOpen, setServicesOpen] = useState(false);
 
-  // Live-sync with the chat assistant's audit_* tools: they mutate the
-  // SAME localStorage working set and dispatch events. Store changes
-  // reload the rows wholesale (config is cheap to rebuild); probe results
-  // repaint only the matching row, preserving everything else.
+  // The service-group registry lives in localStorage; the services event
+  // keeps this page's state fresh when the modal persists a change.
   useEffect(() => {
-    const onStoreChanged = () => {
-      const loaded = loadCustomEndpoints(DUPLICATE_STORAGE_KEY);
-      setCustomEntries(loaded);
-      setRows(loaded.map((entry) => ({ ...entry, status: "idle" as const })));
-    };
-    const onProbeResult = (event: Event) => {
-      const detail = (event as CustomEvent<{ method?: string; endpoint?: string; httpStatus?: number; durationMs?: number; error?: string; preview?: string }>).detail;
-      if (!detail?.method || !detail.endpoint) return;
-      setRows((current) =>
-        current.map((row) =>
-          row.method === detail.method && row.endpoint === detail.endpoint
-            ? { ...row, status: "done" as const, httpStatus: detail.httpStatus, durationMs: detail.durationMs, error: detail.error, preview: detail.preview }
-            : row
-        )
-      );
-    };
-    window.addEventListener(DUPLICATE_STORE_EVENT, onStoreChanged);
-    window.addEventListener(DUPLICATE_PROBE_EVENT, onProbeResult);
     const onServicesChanged = () => setServiceRegistry(loadDuplicateServices());
     window.addEventListener(DUPLICATE_SERVICES_EVENT, onServicesChanged);
     return () => {
-      window.removeEventListener(DUPLICATE_STORE_EVENT, onStoreChanged);
-      window.removeEventListener(DUPLICATE_PROBE_EVENT, onProbeResult);
       window.removeEventListener(DUPLICATE_SERVICES_EVENT, onServicesChanged);
     };
   }, []);
@@ -226,8 +204,7 @@ export function DuplicateApiAuditPage() {
   }
 
   // Removes one endpoint from the working set AND the rows (both stay
-  // index-aligned), persists to the duplicate's own storage, and lets the
-  // chat assistant's tools see the same state through storage.
+  // index-aligned), persisting to the duplicate page's own storage.
   function removeEndpoint(row: AuditRow) {
     const kept = customEntries.filter((entry) => !(entry.method === row.method && entry.endpoint === row.endpoint));
     setCustomEntries(kept);
@@ -1274,9 +1251,9 @@ function StatusCodeBadge({ code, status, authRequired }: { code: number | undefi
 
 // Service-group registry manager: add names, browse the list, remove the
 // ones no longer needed. Every change persists to the duplicate page's own
-// storage and dispatches the services event — the toolbar state, the
-// endpoint form's dropdown, and the chat's audit_* tools all follow. A
-// removal never edits existing endpoints; they simply keep their label.
+// storage and dispatches the services event — the toolbar state and the
+// endpoint form's dropdown both follow. A removal never edits existing
+// endpoints; they simply keep their label.
 function ServicesModal({ services, onClose }: { services: string[]; onClose: () => void }) {
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
