@@ -12,7 +12,7 @@ import { PageHeader } from "../../shared/ui/PageHeader";
 import { Switch } from "../../shared/ui/Switch";
 import type { AuditEntry } from "./auditCatalog";
 import { buildCallCurl } from "./curlBuilder";
-import { buildCustomEndpoint, CUSTOM_ENDPOINT_VERBS, DUPLICATE_SERVICES_EVENT, DUPLICATE_STORAGE_KEY, loadCustomEndpoints, loadDuplicateServices, saveCustomEndpoints, saveDuplicateServices } from "./customEndpoints";
+import { buildCustomEndpoint, CUSTOM_ENDPOINT_VERBS, DUPLICATE_PROBE_EVENT, DUPLICATE_SERVICES_EVENT, DUPLICATE_STORAGE_KEY, DUPLICATE_STORE_EVENT, loadCustomEndpoints, loadDuplicateServices, saveCustomEndpoints, saveDuplicateServices } from "./customEndpoints";
 
 // Duplicate API Audit — an exact copy of the API Audit console with ONE
 // difference: the built-in 704-endpoint catalog is left out. The working set
@@ -182,11 +182,35 @@ export function DuplicateApiAuditPage() {
 
   // The service-group registry lives in localStorage; the services event
   // keeps this page's state fresh when the modal persists a change.
+  // Live-sync with the chat assistant's audit_* tools: they mutate the
+  // SAME localStorage working set and dispatch events. Store changes
+  // reload the rows wholesale (config is cheap to rebuild); probe results
+  // repaint only the matching row, preserving everything else.
   useEffect(() => {
     const onServicesChanged = () => setServiceRegistry(loadDuplicateServices());
+    const onStoreChanged = () => {
+      const loaded = loadCustomEndpoints(DUPLICATE_STORAGE_KEY);
+      setCustomEntries(loaded);
+      setRows(loaded.map((entry) => ({ ...entry, status: "idle" as const })));
+    };
+    const onProbeResult = (event: Event) => {
+      const detail = (event as CustomEvent<{ method?: string; endpoint?: string; httpStatus?: number; durationMs?: number; error?: string; preview?: string }>).detail;
+      if (!detail?.method || !detail.endpoint) return;
+      setRows((current) =>
+        current.map((row) =>
+          row.method === detail.method && row.endpoint === detail.endpoint
+            ? { ...row, status: "done" as const, httpStatus: detail.httpStatus, durationMs: detail.durationMs, error: detail.error, preview: detail.preview }
+            : row
+        )
+      );
+    };
     window.addEventListener(DUPLICATE_SERVICES_EVENT, onServicesChanged);
+    window.addEventListener(DUPLICATE_STORE_EVENT, onStoreChanged);
+    window.addEventListener(DUPLICATE_PROBE_EVENT, onProbeResult);
     return () => {
       window.removeEventListener(DUPLICATE_SERVICES_EVENT, onServicesChanged);
+      window.removeEventListener(DUPLICATE_STORE_EVENT, onStoreChanged);
+      window.removeEventListener(DUPLICATE_PROBE_EVENT, onProbeResult);
     };
   }, []);
 
@@ -204,7 +228,8 @@ export function DuplicateApiAuditPage() {
   }
 
   // Removes one endpoint from the working set AND the rows (both stay
-  // index-aligned), persisting to the duplicate page's own storage.
+  // index-aligned), persists to the duplicate's own storage, and lets the
+  // chat assistant's tools see the same state through storage.
   function removeEndpoint(row: AuditRow) {
     const kept = customEntries.filter((entry) => !(entry.method === row.method && entry.endpoint === row.endpoint));
     setCustomEntries(kept);

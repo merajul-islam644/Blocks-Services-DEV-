@@ -15,10 +15,15 @@ const STORAGE_KEY = "api-audit.custom-endpoints";
 // rules, separate storage — the two consoles never leak endpoints into
 // each other.
 export const DUPLICATE_STORAGE_KEY = "api-audit.custom-endpoints.duplicate";
+// Live-sync events: the chat assistant's audit_* tools mutate the working
+// set directly in storage and dispatch these so an OPEN Duplicate API
+// Audit page reloads its rows (store-changed) and paints probe results
+// onto the matching row (probe-result) without a reload.
+export const DUPLICATE_STORE_EVENT = "duplicate-audit:store-changed";
+export const DUPLICATE_PROBE_EVENT = "duplicate-audit:probe-result";
 // Service-group registry for the duplicate page: user-added names that the
 // Add/Update endpoint form offers in its Service dropdown. Separate key,
-// separate event — saving dispatches it so the open page's registry state
-// follows without a reload.
+// separate event — the page and the chat's audit_* tools stay in sync.
 export const DUPLICATE_SERVICES_KEY = "api-audit.services.duplicate";
 export const DUPLICATE_SERVICES_EVENT = "duplicate-audit:services-changed";
 

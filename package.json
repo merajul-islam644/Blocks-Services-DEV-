@@ -1,0 +1,7 @@
+{
+  "name": "blocks-services-repo",
+  "private": true,
+  "scripts": {
+    "browse-bridge": "node browse-bridge/server.js"
+  }
+}
